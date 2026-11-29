@@ -13,6 +13,7 @@ import LeadsPage from './pages/LeadsPage';
 import JobsPage from './pages/JobsPage';
 import InsurancePage from './pages/InsurancePage';
 import QuotationsPage from './pages/QuotationsPage';
+import WinzQuotesPage from './pages/WinzQuotesPage';
 import InvoicesPage from './pages/InvoicesPage';
 import FinancePage from './pages/FinancePage';
 import AIPage from './pages/AIPage';
@@ -103,6 +104,7 @@ function StaffRoutes() {
       <Route path="/parts-sales" element={<ProtectedRoute page="parts-sales"><PartsSalesPage /></ProtectedRoute>} />
       <Route path="/insurance" element={<ProtectedRoute page="insurance"><InsurancePage /></ProtectedRoute>} />
       <Route path="/quotations" element={<ProtectedRoute page="quotations"><QuotationsPage /></ProtectedRoute>} />
+      <Route path="/winz-quotes" element={<ProtectedRoute page="winz-quotes"><WinzQuotesPage /></ProtectedRoute>} />
       <Route path="/invoices" element={<ProtectedRoute page="invoices"><InvoicesPage /></ProtectedRoute>} />
       <Route path="/finance" element={<ProtectedRoute page="finance"><FinancePage /></ProtectedRoute>} />
       <Route path="/ai" element={<ProtectedRoute page="ai"><AIPage /></ProtectedRoute>} />

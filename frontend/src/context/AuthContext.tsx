@@ -68,6 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       { key: 'parts-sales' as const, path: '/parts-sales' },
       { key: 'insurance' as const, path: '/insurance' },
       { key: 'quotations' as const, path: '/quotations' },
+      { key: 'winz-quotes' as const, path: '/winz-quotes' },
       { key: 'invoices' as const, path: '/invoices' },
       { key: 'finance' as const, path: '/finance' },
       { key: 'ai' as const, path: '/ai' },

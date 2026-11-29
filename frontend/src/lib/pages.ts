@@ -18,6 +18,7 @@ export type PageKey =
   | 'parts-sales'
   | 'insurance'
   | 'quotations'
+  | 'winz-quotes'
   | 'invoices'
   | 'finance'
   | 'ai'
@@ -48,6 +49,7 @@ export const APP_PAGES: AppPage[] = [
   { key: 'parts-sales', path: '/parts-sales', label: 'Parts Sales', icon: Package },
   { key: 'insurance', path: '/insurance', label: 'Insurance', icon: Shield },
   { key: 'quotations', path: '/quotations', label: 'Quotations', icon: FileText },
+  { key: 'winz-quotes', path: '/winz-quotes', label: 'WINZ quotes', icon: FileText },
   { key: 'invoices', path: '/invoices', label: 'Invoices', icon: Receipt },
   { key: 'finance', path: '/finance', label: 'Finance', icon: Wallet },
   { key: 'ai', path: '/ai', label: 'AI Assistant', icon: Bot },

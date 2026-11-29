@@ -303,6 +303,22 @@ export function jobPriceSummary(
   return { entered, subtotal, gst, total };
 }
 
+export const WINZ_QUOTE = {
+  name: 'Ceylon Automobile',
+  services: 'Panel Beating | Spray Painting | Tyres | Auto Parts',
+  phone: '021 21 471 60',
+  phone2: '0211236129',
+  email: 'sales@ceylonautomobile.co.nz',
+  address: '6E Cartwright Road, Kelston, Auckland 0602',
+  gstNumber: '140-970-549',
+  winzReg: 'CU0021 44265',
+  bankName: 'BNZ',
+  bankAccountName: 'Ceylon Automobile Limited',
+  bankAccountNumber: '02-0108-0857313-00',
+  particulars: 'Please quote the invoice number',
+  terms: 'Only bank transfer accepted',
+};
+
 export const formatCurrency = (amount: number) =>
   new Intl.NumberFormat('en-NZ', { style: 'currency', currency: 'NZD' }).format(amount);
 

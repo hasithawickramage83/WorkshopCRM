@@ -139,6 +139,14 @@ export const insuranceApi = {
   create: (data: unknown) => api.post('/insurance-claims', data),
 };
 
+export const winzQuotesApi = {
+  list: (params?: Record<string, string>) => api.get('/winz-quotes', { params }),
+  get: (id: string) => api.get(`/winz-quotes/${id}`),
+  create: (data: unknown) => api.post('/winz-quotes', data),
+  update: (id: string, data: unknown) => api.put(`/winz-quotes/${id}`, data),
+  delete: (id: string) => api.delete(`/winz-quotes/${id}`),
+};
+
 export const quotationsApi = {
   list: (params?: Record<string, string>) => api.get('/quotations', { params }),
   get: (id: string) => api.get(`/quotations/${id}`),
