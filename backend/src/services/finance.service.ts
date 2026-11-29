@@ -173,7 +173,7 @@ async function completedOrClosedVehicles(start: Date, end: Date) {
     });
   }
 
-  rows.sort((a, b) => String(b.date).localeCompare(String(a.date)) || b.jobNumber.localeCompare(a.jobNumber));
+  rows.sort((a, b) => String(a.date).localeCompare(String(b.date)) || a.jobNumber.localeCompare(b.jobNumber));
   return rows;
 }
 
@@ -214,6 +214,7 @@ function mapWorkshopVehicle(
     status: job.status,
     jobType: job.jobType,
     repairPrice: fin.amount,
+    isDealer: job.jobCategory === 'DEALER' || (!job.jobCategory && job.jobSource === 'DEALER'),
   };
 }
 
@@ -691,7 +692,7 @@ class ExpenseService {
       prisma.expense.findMany({
         where,
         include: this.expenseInclude,
-        orderBy: [{ expenseDate: 'desc' }, { createdAt: 'desc' }],
+        orderBy: [{ expenseDate: 'asc' }, { createdAt: 'asc' }],
         skip,
         take: limit,
       }),
@@ -1152,7 +1153,7 @@ class CollectionService {
     }
 
     const page = Math.max(1, Number(query.page) || 1);
-    const limit = Math.min(10000, Math.max(1, Number(query.limit) || 100));
+    const limit = Math.min(500, Math.max(1, Number(query.limit) || 100));
     const skip = (page - 1) * limit;
 
     const [collections, total] = await Promise.all([
@@ -1962,7 +1963,7 @@ class FinanceReportService {
           notes: true,
           employee: { select: { id: true, name: true, employeeCode: true } },
         },
-        orderBy: [{ weekStart: 'desc' }, { createdAt: 'desc' }],
+        orderBy: [{ weekStart: 'asc' }, { createdAt: 'asc' }],
       })).filter((row) => overlaps(row.weekStart));
       const totals = summarizeLabourHours(rows).labourHoursTotals;
       return {
@@ -2021,7 +2022,7 @@ class FinanceReportService {
             select: { amount: true },
           },
         },
-        orderBy: [{ receivedDate: 'desc' }, { createdAt: 'desc' }],
+        orderBy: { receivedDate: 'desc' },
         take: 10000,
       });
       return {
@@ -2083,7 +2084,7 @@ class FinanceReportService {
             select: { amount: true },
           },
         },
-        orderBy: [{ outDate: 'desc' }, { createdAt: 'desc' }],
+        orderBy: { outDate: 'desc' },
         take: 10000,
       });
 
@@ -2240,7 +2241,7 @@ class FinanceReportService {
             },
           },
         },
-        orderBy: [{ paidAt: 'desc' }, { createdAt: 'desc' }],
+        orderBy: { paidAt: 'desc' },
         take: 10000,
       });
 
@@ -2301,7 +2302,7 @@ class FinanceReportService {
           supplier: { select: { id: true, name: true, supplierCode: true } },
           employee: { select: { id: true, name: true, employeeCode: true, jobTitle: true } },
         },
-        orderBy: [{ expenseDate: 'desc' }, { createdAt: 'desc' }],
+        orderBy: { expenseDate: 'desc' },
         take: 10000,
       });
       const paidByParty = buildPayablesByParty(expenses);
@@ -2400,8 +2401,7 @@ class FinanceReportService {
           ? payableNet.netted.filter((e) => getPayablePartyMeta(e).id === partyFilter)
           : payableNet.netted)
           .slice()
-          .sort((a, b) => payableTime(b.expenseDate) - payableTime(a.expenseDate)
-            || payableTime(b.createdAt) - payableTime(a.createdAt));
+          .sort((a, b) => payableTime(b.expenseDate) - payableTime(a.expenseDate));
         const partyMeta = partyFilter
           ? payableNet.payablesByParty.find((p) => p.id === partyFilter)
             || (expenses[0] ? getPayablePartyMeta(expenses[0]) : null)
@@ -2456,7 +2456,7 @@ class FinanceReportService {
           ...(key === 'expenses' || category || isOtherOperating ? { isPayable: false } : {}),
         },
         select: expenseSelect,
-        orderBy: [{ expenseDate: 'desc' }, { createdAt: 'desc' }],
+        orderBy: { expenseDate: 'desc' },
         take: 10000,
       });
 
@@ -2516,7 +2516,6 @@ class FinanceReportService {
             amount: true,
             paymentMethod: true,
             paidAt: true,
-            createdAt: true,
             job: {
               select: {
                 jobNumber: true,
@@ -2524,7 +2523,7 @@ class FinanceReportService {
               },
             },
           },
-          orderBy: [{ paidAt: 'desc' }, { createdAt: 'desc' }],
+          orderBy: { paidAt: 'desc' },
           take: 10000,
         }),
         prisma.expense.findMany({
@@ -2539,9 +2538,8 @@ class FinanceReportService {
             description: true,
             amount: true,
             expenseDate: true,
-            createdAt: true,
           },
-          orderBy: [{ expenseDate: 'desc' }, { createdAt: 'desc' }],
+          orderBy: { expenseDate: 'desc' },
           take: 10000,
         }),
       ]);
@@ -2559,7 +2557,6 @@ class FinanceReportService {
           ...collections.map((c) => ({
             id: `p-${c.id}`,
             date: c.paidAt,
-            createdAt: c.createdAt,
             entryType: 'Payment',
             detail: [c.job?.jobNumber, c.job?.customer?.name, c.paymentMethod].filter(Boolean).join(' · '),
             amount: toNumber(c.amount),
@@ -2567,13 +2564,11 @@ class FinanceReportService {
           ...expenses.map((e) => ({
             id: `e-${e.id}`,
             date: e.expenseDate,
-            createdAt: e.createdAt,
             entryType: 'Expense',
             detail: `${e.category} · ${e.description}`,
             amount: -toNumber(e.amount),
           })),
-        ].sort((a, b) => payableTime(b.date) - payableTime(a.date)
-          || payableTime(b.createdAt) - payableTime(a.createdAt)),
+        ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()),
         total: Math.round((paymentTotal - expenseTotal) * 100) / 100,
         paymentTotal,
         expenseTotal,
@@ -2623,7 +2618,7 @@ class FinanceReportService {
             select: { amount: true },
           },
         },
-        orderBy: [{ receivedDate: 'desc' }, { createdAt: 'desc' }],
+        orderBy: { receivedDate: 'asc' },
         take: 10000,
       }),
       prisma.job.findMany({
@@ -2662,7 +2657,7 @@ class FinanceReportService {
             select: { amount: true },
           },
         },
-        orderBy: [{ outDate: 'desc' }, { createdAt: 'desc' }],
+        orderBy: { outDate: 'asc' },
         take: 10000,
       }),
       prisma.jobCollection.findMany({
@@ -2698,7 +2693,7 @@ class FinanceReportService {
             },
           },
         },
-        orderBy: [{ paidAt: 'desc' }, { createdAt: 'desc' }],
+        orderBy: { paidAt: 'asc' },
         take: 10000,
       }),
       prisma.expense.findMany({
@@ -2720,7 +2715,7 @@ class FinanceReportService {
           supplier: { select: { id: true, name: true, supplierCode: true } },
           employee: { select: { id: true, name: true, employeeCode: true, jobTitle: true } },
         },
-        orderBy: [{ expenseDate: 'desc' }, { createdAt: 'desc' }],
+        orderBy: { expenseDate: 'asc' },
         take: 10000,
       }),
       prisma.expense.findMany({
@@ -2821,10 +2816,7 @@ class FinanceReportService {
         isPayable: false,
         amount: toNumber(e.amount),
       })),
-      payables: [...payableNet.netted]
-        .sort((a, b) => payableTime(b.expenseDate) - payableTime(a.expenseDate)
-          || payableTime(b.createdAt) - payableTime(a.createdAt))
-        .map((e) => ({
+      payables: payableNet.netted.map((e) => ({
         id: e.id,
         date: e.expenseDate,
         category: e.category,
@@ -2862,7 +2854,7 @@ class FinanceReportService {
           receivedDate: { gte: start, lte: end },
         },
         select: workshopJobSelect(),
-        orderBy: [{ receivedDate: 'desc' }, { createdAt: 'desc' }],
+        orderBy: { receivedDate: 'asc' },
         take: 10000,
       }),
       prisma.job.findMany({
@@ -2871,7 +2863,7 @@ class FinanceReportService {
           outDate: { gte: start, lte: end },
         },
         select: workshopJobSelect(),
-        orderBy: [{ outDate: 'desc' }, { createdAt: 'desc' }],
+        orderBy: { outDate: 'asc' },
         take: 10000,
       }),
       prisma.labourWeeklyHours.findMany({
@@ -2921,7 +2913,7 @@ class FinanceReportService {
             },
           },
         },
-        orderBy: [{ paidAt: 'desc' }, { createdAt: 'desc' }],
+        orderBy: { paidAt: 'asc' },
         take: 10000,
       }),
     ]);
@@ -2952,7 +2944,7 @@ class FinanceReportService {
         supplier: { select: { name: true, supplierCode: true } },
         employee: { select: { name: true, employeeCode: true } },
       },
-      orderBy: [{ expenseDate: 'desc' }, { createdAt: 'desc' }],
+      orderBy: { expenseDate: 'asc' },
       take: 10000,
     });
 

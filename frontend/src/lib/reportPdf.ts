@@ -191,36 +191,6 @@ export interface FinancePeriodReportPdf {
     otherPaymentsCollected: number;
     totalExpenses: number;
     totalPayables?: number;
-    payablesByParty?: {
-      id: string;
-      kind: string;
-      name: string;
-      code?: string | null;
-      amount: number;
-      originalAmount?: number;
-      paidAmount?: number;
-      count: number;
-    }[];
-    payablesByType?: {
-      id: string;
-      label: string;
-      amount: number;
-      count: number;
-    }[];
-    labourByEmployee?: {
-      employeeId: string;
-      name: string;
-      code?: string | null;
-      workedDays: number;
-      hours: number;
-      allocatedSalary: number;
-      weekCount: number;
-    }[];
-    labourHoursTotals?: {
-      workedDays: number;
-      hours: number;
-      allocatedSalary: number;
-    };
     labourExpenses: number;
     materialExpenses: number;
     otherExpenses: number;
@@ -275,8 +245,6 @@ export interface FinancePeriodReportPdf {
     reference?: string | null;
     paymentMethod?: string | null;
     amount: number;
-    amountPaid?: number;
-    balance?: number;
   }[];
 }
 
@@ -329,7 +297,7 @@ export function downloadFinancePeriodReportPdf(report: FinancePeriodReportPdf) {
       ['  Labour', formatCurrency(s.labourExpenses)],
       ['  Materials', formatCurrency(s.materialExpenses)],
       ['  Other', formatCurrency(s.otherExpenses)],
-      ['Total due', formatCurrency(s.totalPayables || 0)],
+      ['Total payables', formatCurrency(s.totalPayables || 0)],
       [
         s.isProfit ? 'Net profit' : 'Net loss',
         formatCurrency(s.netProfit),
@@ -347,106 +315,6 @@ export function downloadFinancePeriodReportPdf(report: FinancePeriodReportPdf) {
   let y = nextTableStartY(doc, 14);
   doc.setFontSize(11);
   doc.setTextColor(0);
-  const byType = s.payablesByType || [];
-  const byParty = s.payablesByParty || [];
-  if (byType.length || byParty.length) {
-    if (byType.length) {
-      doc.text('Payables by type', 14, y);
-      autoTable(doc, {
-        startY: y + 4,
-        head: [['Type', 'Items', 'Due']],
-        body: byType.map((row) => [row.label, String(row.count), formatCurrency(row.amount)]),
-        styles: { fontSize: 8, cellPadding: 1.5 },
-        headStyles: { fillColor: [234, 88, 12], textColor: 255 },
-        columnStyles: {
-          1: { halign: 'right' },
-          2: { halign: 'right' },
-        },
-        didDrawPage: () => pdfFooter(doc, 'Finance report'),
-      });
-      y = nextTableStartY(doc, 14);
-      doc.setFontSize(11);
-      doc.setTextColor(0);
-    }
-    if (byParty.length) {
-      doc.text(`Payables by party (${byParty.length})`, 14, y);
-      autoTable(doc, {
-        startY: y + 4,
-        head: [['Payable to', 'Type', 'Items', 'Payable', 'Paid', 'Due']],
-        body: byParty.map((row) => [
-          row.code ? `${row.name} (${row.code})` : row.name,
-          row.kind === 'salary'
-            ? 'Salary'
-            : row.kind === 'labour' || row.kind === 'employee'
-              ? 'Labour'
-              : row.kind === 'outsource'
-                ? 'Out source'
-                : row.kind === 'supplier'
-                  ? 'Supplier'
-                  : row.kind === 'other'
-                    ? 'Other'
-                    : 'Unassigned',
-          String(row.count),
-          formatCurrency(row.originalAmount ?? row.amount),
-          formatCurrency(row.paidAmount ?? 0),
-          formatCurrency(row.amount),
-        ]),
-        styles: { fontSize: 8, cellPadding: 1.5 },
-        headStyles: { fillColor: [234, 88, 12], textColor: 255 },
-        columnStyles: {
-          2: { halign: 'right' },
-          3: { halign: 'right' },
-          4: { halign: 'right' },
-          5: { halign: 'right' },
-        },
-        didDrawPage: () => pdfFooter(doc, 'Finance report'),
-      });
-      y = nextTableStartY(doc, 14);
-      doc.setFontSize(11);
-      doc.setTextColor(0);
-    }
-  }
-
-  const labourRows = s.labourByEmployee || [];
-  const labourTotals = s.labourHoursTotals;
-  if (labourRows.length) {
-    doc.text(`Labour hours (${labourRows.length})`, 14, y);
-    autoTable(doc, {
-      startY: y + 4,
-      head: [['Labour', 'Weeks', 'Working days', 'Hours', 'Allocated salary']],
-      body: [
-        ...labourRows.map((row) => [
-          row.code ? `${row.name} (${row.code})` : row.name,
-          String(row.weekCount),
-          String(row.workedDays),
-          row.hours.toLocaleString('en-NZ', { minimumFractionDigits: 0, maximumFractionDigits: 2 }),
-          formatCurrency(row.allocatedSalary),
-        ]),
-        labourTotals
-          ? [
-              'Total',
-              '',
-              String(labourTotals.workedDays),
-              labourTotals.hours.toLocaleString('en-NZ', { minimumFractionDigits: 0, maximumFractionDigits: 2 }),
-              formatCurrency(labourTotals.allocatedSalary),
-            ]
-          : [],
-      ].filter((row) => row.length),
-      styles: { fontSize: 8, cellPadding: 1.5 },
-      headStyles: { fillColor: [67, 56, 202], textColor: 255 },
-      columnStyles: {
-        1: { halign: 'right' },
-        2: { halign: 'right' },
-        3: { halign: 'right' },
-        4: { halign: 'right' },
-      },
-      didDrawPage: () => pdfFooter(doc, 'Finance report'),
-    });
-    y = nextTableStartY(doc, 14);
-    doc.setFontSize(11);
-    doc.setTextColor(0);
-  }
-
   doc.text(`Jobs received (${report.jobsReceived.length})`, 14, y);
   autoTable(doc, {
     startY: y + 4,
@@ -541,10 +409,10 @@ export function downloadFinancePeriodReportPdf(report: FinancePeriodReportPdf) {
   const payables = report.payables || [];
   y = nextTableStartY(doc, 14);
   doc.setFontSize(11);
-  doc.text(`Payables (${payables.length}) · due ${formatCurrency(s.totalPayables || 0)}`, 14, y);
+  doc.text(`Payables (${payables.length}) · ${formatCurrency(s.totalPayables || 0)}`, 14, y);
   autoTable(doc, {
     startY: y + 4,
-    head: [['Date', 'Category', 'Payable to', 'Description', 'Payable', 'Allocated', 'Due']],
+    head: [['Date', 'Category', 'Payable to', 'Description', 'Amount']],
     body: payables.length
       ? payables.map((r) => [
           r.date ? formatDate(r.date) : '—',
@@ -554,13 +422,11 @@ export function downloadFinancePeriodReportPdf(report: FinancePeriodReportPdf) {
             : (r.supplier || '—'),
           r.description || '—',
           formatCurrency(r.amount),
-          formatCurrency(r.amountPaid || 0),
-          formatCurrency(r.balance ?? r.amount),
         ])
-      : [['—', 'No payables', '—', '—', '—', '—', '—']],
+      : [['—', 'No payables', '—', '—', '—']],
     styles: { fontSize: 8, cellPadding: 1.5 },
     headStyles: { fillColor: [234, 88, 12], textColor: 255 },
-    columnStyles: { 4: { halign: 'right' }, 5: { halign: 'right' }, 6: { halign: 'right' } },
+    columnStyles: { 4: { halign: 'right' } },
     didDrawPage: () => pdfFooter(doc, 'Finance report'),
   });
 
@@ -576,7 +442,7 @@ export function downloadFinancePeriodReportPdf(report: FinancePeriodReportPdf) {
       ['Total jobs out', String(s.jobsOut)],
       ['Total collection', formatCurrency(s.totalPaymentsReceived)],
       ['Total expenses', formatCurrency(s.totalExpenses)],
-      ['Total due', formatCurrency(s.totalPayables || 0)],
+      ['Total payables', formatCurrency(s.totalPayables || 0)],
       [
         s.isProfit ? 'Profit' : 'Loss',
         formatCurrency(s.netProfit),
@@ -602,7 +468,92 @@ export function downloadFinancePeriodReportPdf(report: FinancePeriodReportPdf) {
   savePdf(doc, `finance-report-${fromKey}-to-${toKey}.pdf`);
 }
 
-export interface WorkshopReportPdf {
+export const FINANCE_CUSTOM_REPORTS = [
+  {
+    id: 'vehicle_summary',
+    label: 'Vehicle summary',
+    description: 'Vehicles received and vehicles out, with repair prices',
+  },
+  {
+    id: 'completed_closed',
+    label: 'Completed & closed jobs',
+    description: 'Jobs marked completed or closed in the period',
+  },
+  {
+    id: 'allocated_expenses',
+    label: 'Allocated expense report',
+    description: 'Labour hours and allocated salary by employee',
+  },
+  {
+    id: 'paid_expenses',
+    label: 'Paid expenses',
+    description: 'Operating expenses paid in the period',
+  },
+  {
+    id: 'payable_expenses',
+    label: 'Payable expenses',
+    description: 'Expenses still marked payable in the period',
+  },
+  {
+    id: 'collections',
+    label: 'Collections',
+    description: 'Payments collected in the period',
+  },
+] as const;
+
+export type FinanceCustomReportId = (typeof FINANCE_CUSTOM_REPORTS)[number]['id'];
+
+export interface WorkshopVehicleRow {
+  id: string;
+  date?: string | null;
+  jobNumber: string;
+  customer: string;
+  registrationNo: string;
+  vehicle: string;
+  status: string;
+  jobType?: string;
+  repairPrice: number;
+  isDealer?: boolean;
+  eventStatus?: string;
+}
+
+export interface WorkshopLabourRow {
+  employeeId: string;
+  name: string;
+  code: string | null;
+  workedDays: number;
+  hours: number;
+  allocatedSalary: number;
+  weekCount: number;
+}
+
+export interface WorkshopExpenseRow {
+  id: string;
+  date?: string | null;
+  category?: string;
+  materialType?: string | null;
+  otherType?: string | null;
+  description?: string | null;
+  paymentMethod?: string | null;
+  supplier?: string | null;
+  supplierCode?: string | null;
+  employee?: string | null;
+  employeeCode?: string | null;
+  amount: number;
+}
+
+export interface WorkshopCollectionRow {
+  id: string;
+  date?: string | null;
+  jobNumber?: string;
+  customer?: string;
+  registrationNo?: string;
+  collectionType?: string;
+  paymentMethod?: string | null;
+  amount: number;
+}
+
+export interface WorkshopCustomReport {
   from?: string;
   to?: string;
   summary: {
@@ -610,6 +561,10 @@ export interface WorkshopReportPdf {
     vehiclesInRepairTotal: number;
     vehiclesOut: number;
     vehiclesOutRepairTotal: number;
+    vehiclesCompleted: number;
+    vehiclesCompletedOnly: number;
+    vehiclesClosed: number;
+    vehiclesCompletedRepairTotal: number;
     labourPeople: number;
     labourDays: number;
     labourHours: number;
@@ -617,306 +572,304 @@ export interface WorkshopReportPdf {
     otherExpensesPaid: number;
     otherExpensesPayable: number;
     totalExpenses: number;
+    collectionsTotal: number;
+    cashCollected: number;
+    otherCollected: number;
   };
-  labour: {
-    employeeId: string;
-    name: string;
-    code?: string | null;
-    workedDays: number;
-    hours: number;
-    allocatedSalary: number;
-    weekCount: number;
-  }[];
-  vehiclesIn: {
-    date?: string | null;
-    jobNumber?: string;
-    customer?: string;
-    registrationNo?: string;
-    vehicle?: string;
-    status?: string;
-    repairPrice?: number;
-  }[];
-  vehiclesOut: {
-    date?: string | null;
-    jobNumber?: string;
-    customer?: string;
-    registrationNo?: string;
-    vehicle?: string;
-    status?: string;
-    repairPrice?: number;
-  }[];
-  expensesPaid: {
-    date?: string | null;
-    category?: string;
-    description?: string;
-    supplier?: string | null;
-    employee?: string | null;
-    paymentMethod?: string | null;
-    amount: number;
-  }[];
-  expensesPayable: {
-    date?: string | null;
-    category?: string;
-    description?: string;
-    supplier?: string | null;
-    employee?: string | null;
-    amount: number;
-  }[];
-  expenseCategories?: {
-    label: string;
-    paid: number;
-    payable: number;
-  }[];
-  summaryLines?: { label: string; value: string }[];
-  allocatedExpenseTotal?: number;
-  paidExpenseTotal?: number;
+  labour: WorkshopLabourRow[];
+  vehiclesIn: WorkshopVehicleRow[];
+  vehiclesOut: WorkshopVehicleRow[];
+  vehiclesCompleted: WorkshopVehicleRow[];
+  expensesPaid: WorkshopExpenseRow[];
+  expensesPayable: WorkshopExpenseRow[];
+  collections: WorkshopCollectionRow[];
 }
 
-function moneyOrDash(amount?: number) {
-  return (amount || 0) > 0 ? formatCurrency(amount || 0) : '—';
+type Rgb = [number, number, number];
+
+function plainLabel(value?: string | null) {
+  if (!value) return '—';
+  return formatStatus(value);
 }
 
-function partyName(row: { employee?: string | null; supplier?: string | null }) {
-  return row.employee || row.supplier || '—';
+function partyLabel(row: WorkshopExpenseRow) {
+  if (row.employee) {
+    return row.employeeCode ? `${row.employee} (${row.employeeCode})` : row.employee;
+  }
+  if (row.supplier) {
+    return row.supplierCode ? `${row.supplier} (${row.supplierCode})` : row.supplier;
+  }
+  return '—';
 }
 
-/** Workshop period report: vehicles, repair prices, labour allocation, other expenses */
-export function downloadWorkshopReportPdf(report: WorkshopReportPdf) {
+function drawReportTable(
+  doc: jsPDF,
+  startY: number,
+  head: string[],
+  body: string[][],
+  headColor: Rgb,
+  rightCols: number[] = [],
+) {
+  const columnStyles: Record<number, { halign: 'right' }> = {};
+  for (const index of rightCols) columnStyles[index] = { halign: 'right' };
+  autoTable(doc, {
+    startY,
+    head: [head],
+    body,
+    styles: { fontSize: 8, cellPadding: 1.5 },
+    headStyles: { fillColor: headColor, textColor: 255 },
+    columnStyles,
+    didDrawPage: () => pdfFooter(doc, 'Custom reports'),
+  });
+}
+
+function writeHeading(doc: jsPDF, text: string, y: number) {
+  doc.setFontSize(12);
+  doc.setTextColor(0);
+  doc.text(text, 14, y);
+  return y;
+}
+
+function vehicleBody(rows: WorkshopVehicleRow[], emptyLabel: string) {
+  if (!rows.length) return [['—', emptyLabel, '—', '—', '—', '—', '—']];
+  return rows.map((row) => [
+    row.date ? formatDate(row.date) : '—',
+    row.jobNumber || '—',
+    row.customer || '—',
+    row.registrationNo || '—',
+    row.vehicle || '—',
+    formatStatus(row.eventStatus || row.status || ''),
+    formatCurrency(row.repairPrice || 0),
+  ]);
+}
+
+function addVehicleSummary(doc: jsPDF, report: WorkshopCustomReport, y: number) {
+  const summary = report.summary;
+  y = writeHeading(doc, 'Vehicle summary', y);
+  drawReportTable(
+    doc,
+    y + 4,
+    ['', 'Count', 'Repair total'],
+    [
+      ['Vehicles received', String(summary.vehiclesIn), formatCurrency(summary.vehiclesInRepairTotal)],
+      ['Vehicles out', String(summary.vehiclesOut), formatCurrency(summary.vehiclesOutRepairTotal)],
+    ],
+    [30, 64, 175],
+    [1, 2],
+  );
+
+  y = nextTableStartY(doc, 12);
+  y = writeHeading(doc, `Vehicles received (${report.vehiclesIn.length})`, y);
+  drawReportTable(
+    doc,
+    y + 4,
+    ['Date', 'Job', 'Customer', 'Rego', 'Vehicle', 'Status', 'Repair price'],
+    vehicleBody(report.vehiclesIn, 'No vehicles received'),
+    [37, 99, 235],
+    [6],
+  );
+
+  y = nextTableStartY(doc, 12);
+  y = writeHeading(doc, `Vehicles out (${report.vehiclesOut.length})`, y);
+  drawReportTable(
+    doc,
+    y + 4,
+    ['Date', 'Job', 'Customer', 'Rego', 'Vehicle', 'Status', 'Repair price'],
+    vehicleBody(report.vehiclesOut, 'No vehicles out'),
+    [22, 163, 74],
+    [6],
+  );
+}
+
+function addCompletedClosed(doc: jsPDF, report: WorkshopCustomReport, y: number) {
+  const summary = report.summary;
+  y = writeHeading(doc, 'Completed & closed jobs', y);
+  drawReportTable(
+    doc,
+    y + 4,
+    ['', 'Count', 'Repair total'],
+    [
+      ['Completed', String(summary.vehiclesCompletedOnly), ''],
+      ['Closed', String(summary.vehiclesClosed), ''],
+      ['Completed and closed', String(summary.vehiclesCompleted), formatCurrency(summary.vehiclesCompletedRepairTotal)],
+    ],
+    [79, 70, 229],
+    [1, 2],
+  );
+
+  y = nextTableStartY(doc, 12);
+  y = writeHeading(doc, `Jobs (${report.vehiclesCompleted.length})`, y);
+  drawReportTable(
+    doc,
+    y + 4,
+    ['Date', 'Job', 'Customer', 'Rego', 'Vehicle', 'Outcome', 'Repair price'],
+    vehicleBody(report.vehiclesCompleted, 'No completed or closed jobs'),
+    [79, 70, 229],
+    [6],
+  );
+}
+
+function addAllocatedExpenses(doc: jsPDF, report: WorkshopCustomReport, y: number) {
+  const summary = report.summary;
+  y = writeHeading(doc, 'Allocated expense report', y);
+  drawReportTable(
+    doc,
+    y + 4,
+    ['People', 'Days', 'Hours', 'Allocated salary'],
+    [[
+      String(summary.labourPeople),
+      String(summary.labourDays),
+      String(summary.labourHours),
+      formatCurrency(summary.allocatedLabourCost),
+    ]],
+    [180, 83, 9],
+    [1, 2, 3],
+  );
+
+  y = nextTableStartY(doc, 12);
+  y = writeHeading(doc, `Allocated labour (${report.labour.length})`, y);
+  drawReportTable(
+    doc,
+    y + 4,
+    ['Employee', 'Code', 'Weeks', 'Days', 'Hours', 'Allocated salary'],
+    report.labour.length
+      ? report.labour.map((row) => [
+          row.name || '—',
+          row.code || '—',
+          String(row.weekCount),
+          String(row.workedDays),
+          String(row.hours),
+          formatCurrency(row.allocatedSalary || 0),
+        ])
+      : [['No allocated labour', '—', '—', '—', '—', '—']],
+    [180, 83, 9],
+    [2, 3, 4, 5],
+  );
+}
+
+function expenseBody(rows: WorkshopExpenseRow[], emptyLabel: string) {
+  if (!rows.length) return [['—', emptyLabel, '—', '—', '—', '—']];
+  return rows.map((row) => [
+    row.date ? formatDate(row.date) : '—',
+    plainLabel(row.category),
+    partyLabel(row),
+    row.description || '—',
+    plainLabel(row.paymentMethod),
+    formatCurrency(row.amount || 0),
+  ]);
+}
+
+function addPaidExpenses(doc: jsPDF, report: WorkshopCustomReport, y: number) {
+  y = writeHeading(
+    doc,
+    `Paid expenses (${report.expensesPaid.length}) · ${formatCurrency(report.summary.otherExpensesPaid)}`,
+    y,
+  );
+  drawReportTable(
+    doc,
+    y + 4,
+    ['Date', 'Category', 'Paid to', 'Description', 'Method', 'Amount'],
+    expenseBody(report.expensesPaid, 'No paid expenses'),
+    [217, 119, 6],
+    [5],
+  );
+}
+
+function addPayableExpenses(doc: jsPDF, report: WorkshopCustomReport, y: number) {
+  y = writeHeading(
+    doc,
+    `Payable expenses (${report.expensesPayable.length}) · ${formatCurrency(report.summary.otherExpensesPayable)}`,
+    y,
+  );
+  drawReportTable(
+    doc,
+    y + 4,
+    ['Date', 'Category', 'Payable to', 'Description', 'Method', 'Amount'],
+    expenseBody(report.expensesPayable, 'No payable expenses'),
+    [234, 88, 12],
+    [5],
+  );
+}
+
+function addCollections(doc: jsPDF, report: WorkshopCustomReport, y: number) {
+  const summary = report.summary;
+  y = writeHeading(
+    doc,
+    `Collections (${report.collections.length}) · ${formatCurrency(summary.collectionsTotal)}`,
+    y,
+  );
+  drawReportTable(
+    doc,
+    y + 4,
+    ['', 'Amount'],
+    [
+      ['Cash', formatCurrency(summary.cashCollected)],
+      ['Other payments', formatCurrency(summary.otherCollected)],
+      ['Total collection', formatCurrency(summary.collectionsTotal)],
+    ],
+    [13, 148, 136],
+    [1],
+  );
+
+  y = nextTableStartY(doc, 12);
+  drawReportTable(
+    doc,
+    y,
+    ['Date', 'Job / Inv', 'Customer', 'Rego', 'Type', 'Method', 'Amount'],
+    report.collections.length
+      ? report.collections.map((row) => [
+          row.date ? formatDate(row.date) : '—',
+          row.jobNumber || '—',
+          row.customer || '—',
+          row.registrationNo || '—',
+          plainLabel(row.collectionType),
+          plainLabel(row.paymentMethod),
+          formatCurrency(row.amount || 0),
+        ])
+      : [['—', 'No collections', '—', '—', '—', '—', '—']],
+    [13, 148, 136],
+    [6],
+  );
+}
+
+const CUSTOM_REPORT_DRAWERS: Record<
+  FinanceCustomReportId,
+  (doc: jsPDF, report: WorkshopCustomReport, y: number) => void
+> = {
+  vehicle_summary: addVehicleSummary,
+  completed_closed: addCompletedClosed,
+  allocated_expenses: addAllocatedExpenses,
+  paid_expenses: addPaidExpenses,
+  payable_expenses: addPayableExpenses,
+  collections: addCollections,
+};
+
+/** One PDF containing every custom finance report the user selected. */
+export function downloadFinanceCustomReportsPdf(
+  report: WorkshopCustomReport,
+  selected: FinanceCustomReportId[],
+) {
+  const ordered = FINANCE_CUSTOM_REPORTS.map((item) => item.id).filter((id) => selected.includes(id));
+  if (!ordered.length) return;
+
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
-  const s = report.summary;
-
   doc.setFontSize(16);
-  doc.text('Finance report', 14, 16);
+  doc.text('Custom finance reports', 14, 16);
   doc.setFontSize(10);
   doc.setTextColor(80);
   doc.text(periodLabel(report.from, report.to), 14, 22);
   doc.setTextColor(0);
+  const names = FINANCE_CUSTOM_REPORTS.filter((item) => ordered.includes(item.id)).map((item) => item.label);
+  doc.setFontSize(9);
+  doc.text(`Included: ${names.join(' · ')}`, 14, 28);
 
-  doc.setFontSize(11);
-  doc.text('Summary', 14, 32);
-  const hoursLabel = s.labourHours.toLocaleString('en-NZ', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-  autoTable(doc, {
-    startY: 36,
-    head: [['Metric', 'Value']],
-    body: report.summaryLines?.length
-      ? report.summaryLines.map((row) => [row.label, row.value])
-      : [
-          ['Total vehicles in (qty)', String(s.vehiclesIn)],
-          ['Total job value (in)', formatCurrency(s.vehiclesInRepairTotal)],
-          ['Total vehicles out (qty)', String(s.vehiclesOut)],
-          ['Total job value (out)', formatCurrency(s.vehiclesOutRepairTotal)],
-          ['Total allocated labour hours', hoursLabel],
-          ['Labour cost', formatCurrency(s.allocatedLabourCost)],
-          ['No. of labours worked', String(s.labourPeople)],
-        ],
-    styles: { fontSize: 9, cellPadding: 2 },
-    headStyles: { fillColor: [30, 64, 175], textColor: 255 },
-    columnStyles: {
-      0: { cellWidth: 70 },
-      1: { cellWidth: 50, halign: 'right' },
-    },
-    didDrawPage: () => pdfFooter(doc, 'Finance report'),
-  });
-
-  let y = nextTableStartY(doc, 14);
-  doc.setFontSize(11);
-  doc.setTextColor(0);
-  doc.text('Breakdown', 14, y);
-  y += 6;
-
-  doc.text(`Vehicles in (${report.vehiclesIn.length}) · ${formatCurrency(s.vehiclesInRepairTotal)}`, 14, y);
-  autoTable(doc, {
-    startY: y + 4,
-    head: [['Date', 'Job', 'Customer', 'Rego', 'Vehicle', 'Status', 'Job value']],
-    body: report.vehiclesIn.length
-      ? report.vehiclesIn.map((r) => [
-          r.date ? formatDate(r.date) : '—',
-          r.jobNumber || '—',
-          r.customer || '—',
-          r.registrationNo || '—',
-          r.vehicle || '—',
-          formatStatus(r.status || ''),
-          moneyOrDash(r.repairPrice),
-        ])
-      : [['—', 'No vehicles in', '—', '—', '—', '—', '—']],
-    styles: { fontSize: 8, cellPadding: 1.5 },
-    headStyles: { fillColor: [37, 99, 235], textColor: 255 },
-    columnStyles: { 6: { halign: 'right' } },
-    didDrawPage: () => pdfFooter(doc, 'Finance report'),
-  });
-
-  y = nextTableStartY(doc, 14);
-  doc.setFontSize(11);
-  doc.text(`Vehicles out (${report.vehiclesOut.length}) · ${formatCurrency(s.vehiclesOutRepairTotal)}`, 14, y);
-  autoTable(doc, {
-    startY: y + 4,
-    head: [['Out date', 'Job', 'Customer', 'Rego', 'Vehicle', 'Status', 'Job value']],
-    body: report.vehiclesOut.length
-      ? report.vehiclesOut.map((r) => [
-          r.date ? formatDate(r.date) : '—',
-          r.jobNumber || '—',
-          r.customer || '—',
-          r.registrationNo || '—',
-          r.vehicle || '—',
-          formatStatus(r.status || ''),
-          moneyOrDash(r.repairPrice),
-        ])
-      : [['—', 'No vehicles out', '—', '—', '—', '—', '—']],
-    styles: { fontSize: 8, cellPadding: 1.5 },
-    headStyles: { fillColor: [22, 163, 74], textColor: 255 },
-    columnStyles: { 6: { halign: 'right' } },
-    didDrawPage: () => pdfFooter(doc, 'Finance report'),
-  });
-
-  y = nextTableStartY(doc, 14);
-  doc.setFontSize(11);
-  doc.text(
-    `Labour (${report.labour.length}) · ${s.labourHours.toLocaleString('en-NZ', { maximumFractionDigits: 2 })}h · ${formatCurrency(s.allocatedLabourCost)}`,
-    14,
-    y,
-  );
-  autoTable(doc, {
-    startY: y + 4,
-    head: [['Labour', 'Weeks', 'Working days', 'Hours', 'Allocated cost']],
-    body: report.labour.length
-      ? [
-          ...report.labour.map((row) => [
-            row.code ? `${row.name} (${row.code})` : row.name,
-            String(row.weekCount),
-            String(row.workedDays),
-            row.hours.toLocaleString('en-NZ', { minimumFractionDigits: 0, maximumFractionDigits: 2 }),
-            formatCurrency(row.allocatedSalary),
-          ]),
-          ['Total', '', String(s.labourDays), s.labourHours.toLocaleString('en-NZ', { maximumFractionDigits: 2 }), formatCurrency(s.allocatedLabourCost)],
-        ]
-      : [['No labour hours in this period', '', '', '', '']],
-    styles: { fontSize: 8, cellPadding: 1.5 },
-    headStyles: { fillColor: [67, 56, 202], textColor: 255 },
-    columnStyles: {
-      1: { halign: 'right' },
-      2: { halign: 'right' },
-      3: { halign: 'right' },
-      4: { halign: 'right' },
-    },
-    didDrawPage: () => pdfFooter(doc, 'Finance report'),
-  });
-
-  y = nextTableStartY(doc, 14);
-  doc.setFontSize(11);
-  doc.text(`Allocated expenses except labour (${report.expensesPayable.length}) · ${formatCurrency(report.allocatedExpenseTotal ?? s.otherExpensesPayable)}`, 14, y);
-  autoTable(doc, {
-    startY: y + 4,
-    head: [['Date', 'Category', 'Payable to', 'Description', 'Amount']],
-    body: report.expensesPayable.length
-      ? report.expensesPayable.map((r) => [
-          r.date ? formatDate(r.date) : '—',
-          (r.category || '—').replace(/_/g, ' '),
-          partyName(r),
-          r.description || '—',
-          formatCurrency(r.amount),
-        ])
-      : [['—', 'No allocated expenses', '—', '—', '—']],
-    styles: { fontSize: 8, cellPadding: 1.5 },
-    headStyles: { fillColor: [234, 88, 12], textColor: 255 },
-    columnStyles: { 4: { halign: 'right' } },
-    didDrawPage: () => pdfFooter(doc, 'Finance report'),
-  });
-
-  y = nextTableStartY(doc, 14);
-  doc.setFontSize(11);
-  doc.text(`Paid expenses (${report.expensesPaid.length}) · ${formatCurrency(report.paidExpenseTotal ?? s.otherExpensesPaid)}`, 14, y);
-  autoTable(doc, {
-    startY: y + 4,
-    head: [['Date', 'Category', 'Paid to', 'Description', 'Method', 'Amount']],
-    body: report.expensesPaid.length
-      ? report.expensesPaid.map((r) => [
-          r.date ? formatDate(r.date) : '—',
-          (r.category || '—').replace(/_/g, ' '),
-          partyName(r),
-          r.description || '—',
-          (r.paymentMethod || '—').replace(/_/g, ' '),
-          formatCurrency(r.amount),
-        ])
-      : [['—', 'No paid expenses', '—', '—', '—', '—']],
-    styles: { fontSize: 8, cellPadding: 1.5 },
-    headStyles: { fillColor: [217, 119, 6], textColor: 255 },
-    columnStyles: { 5: { halign: 'right' } },
-    didDrawPage: () => pdfFooter(doc, 'Finance report'),
+  ordered.forEach((id, index) => {
+    const y = index === 0 ? 38 : 16;
+    if (index > 0) doc.addPage();
+    CUSTOM_REPORT_DRAWERS[id](doc, report, y);
   });
 
   const fromKey = (report.from || 'all').slice(0, 10);
   const toKey = (report.to || 'all').slice(0, 10);
-  savePdf(doc, `finance-period-report-${fromKey}-to-${toKey}.pdf`);
-}
-
-export interface CustomReportPdfSection {
-  heading: string;
-  head: string[];
-  body: (string | number)[][];
-  emptyCols?: number;
-  emptyLabel?: string;
-}
-
-/** Choosable Reports-page PDFs: summary first, then detail sections. */
-export function downloadCustomPeriodReportPdf(options: {
-  title: string;
-  filename: string;
-  from?: string;
-  to?: string;
-  summaryLines: { label: string; value: string }[];
-  sections: CustomReportPdfSection[];
-}) {
-  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
-
-  doc.setFontSize(16);
-  doc.text(options.title, 14, 16);
-  doc.setFontSize(10);
-  doc.setTextColor(80);
-  doc.text(periodLabel(options.from, options.to), 14, 22);
-  doc.setTextColor(0);
-
-  doc.setFontSize(11);
-  doc.text('Summary', 14, 32);
-  autoTable(doc, {
-    startY: 36,
-    head: [['Metric', 'Value']],
-    body: options.summaryLines.map((row) => [row.label, row.value]),
-    styles: { fontSize: 9, cellPadding: 2 },
-    headStyles: { fillColor: [30, 64, 175], textColor: 255 },
-    columnStyles: {
-      0: { cellWidth: 80 },
-      1: { cellWidth: 50, halign: 'right' },
-    },
-    didDrawPage: () => pdfFooter(doc, options.title),
-  });
-
-  if (options.sections.length === 0) {
-    savePdf(doc, options.filename);
-    return;
-  }
-
-  let y = nextTableStartY(doc, 14);
-  doc.setFontSize(11);
-  doc.setTextColor(0);
-  doc.text('Detail', 14, y);
-
-  for (const section of options.sections) {
-    y = nextTableStartY(doc, 10);
-    doc.setFontSize(11);
-    doc.text(section.heading, 14, y);
-    const colCount = section.head.length;
-    autoTable(doc, {
-      startY: y + 4,
-      head: [section.head],
-      body: section.body.length
-        ? section.body
-        : [Array.from({ length: colCount }, (_, i) => (i === 1 ? (section.emptyLabel || 'No rows') : '—'))],
-      styles: { fontSize: 8, cellPadding: 1.5 },
-      headStyles: { fillColor: [37, 99, 235], textColor: 255 },
-      columnStyles: { [colCount - 1]: { halign: 'right' } },
-      didDrawPage: () => pdfFooter(doc, options.title),
-    });
-  }
-
-  savePdf(doc, options.filename);
+  savePdf(doc, `finance-custom-reports-${fromKey}-to-${toKey}.pdf`);
 }
