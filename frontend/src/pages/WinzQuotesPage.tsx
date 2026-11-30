@@ -106,10 +106,12 @@ function WinzQuoteSheet({
     <div className="winz-sheet">
       <div className="winz-top">
         <div>
-          <p className="winz-brand">{WINZ_QUOTE.name}</p>
+          <p className="winz-brand">WEST PANEL,</p>
+          <p className="winz-brand">PAINT &amp; TYRES</p>
           <p className="winz-services">{WINZ_QUOTE.services}</p>
-          <p className="winz-contact">Phone: {WINZ_QUOTE.phone} – {WINZ_QUOTE.phone2}</p>
+          <p className="winz-contact">Phone: {WINZ_QUOTE.phone} · {WINZ_QUOTE.phone2}</p>
           <p className="winz-contact">Email: {WINZ_QUOTE.email}</p>
+          <p className="winz-contact">{WINZ_QUOTE.email2}</p>
         </div>
         <div className="winz-title-block">
           <p className="winz-title">QUOTE</p>
@@ -163,14 +165,14 @@ function WinzQuoteSheet({
         <div className="winz-footer-left">
           <p><strong>Winz Registration Number:</strong> {WINZ_QUOTE.winzReg}</p>
           <p>GST NO: {WINZ_QUOTE.gstNumber}</p>
-          <p>Phone: {WINZ_QUOTE.phone} – {WINZ_QUOTE.phone2}</p>
+          <p>Phone: {WINZ_QUOTE.phone} · {WINZ_QUOTE.phone2}</p>
           <p>Email: {WINZ_QUOTE.email}</p>
+          <p>Email: {WINZ_QUOTE.email2}</p>
           <p>Address: {WINZ_QUOTE.address}</p>
           <div className="winz-bank">
             <p><strong>Bank Name:</strong> {WINZ_QUOTE.bankName}</p>
             <p><strong>Account Name:</strong> {WINZ_QUOTE.bankAccountName}</p>
-            <p><strong>Bank Account:</strong> {WINZ_QUOTE.bankAccountNumber}</p>
-            <p><strong>Particulars:</strong> {WINZ_QUOTE.particulars}</p>
+            <p><strong>Account Number:</strong> {WINZ_QUOTE.bankAccountNumber}</p>
           </div>
           <p className="winz-terms"><strong>Terms:</strong> {WINZ_QUOTE.terms}</p>
           {notes ? <p className="winz-notes">{notes}</p> : null}
@@ -343,7 +345,7 @@ export default function WinzQuotesPage() {
       <div className="flex justify-between items-center mb-6">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">WINZ quotes</h1>
-          <p className="text-sm text-gray-500">Create quotations in the Ceylon Automobile WINZ format</p>
+          <p className="text-sm text-gray-500">Create quotations in the West Panel / WINZ format</p>
         </div>
         <button onClick={openCreate} className="btn-primary flex items-center gap-2">
           <Plus className="w-4 h-4" /> New WINZ quote
